@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PartnerMatch — Manufacturing Partner Database</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --ink:#131a26; --muted:#66738c; --line:#e7ecf3; --line2:#eef2f8;
+    --accent:#4f67e6; --accent-d:#3f55cc; --accent-bg:#eef1fd;
+    --green:#17935b; --green-bg:#e7f6ee; --amber:#bb7a0a; --amber-bg:#fbf1da; --red:#d4504a; --red-bg:#fbeceb;
+    --side:#0d1526; --side2:#16213a; --side-line:#223049; --side-text:#aab6cc; --side-mut:#6b7a95;
+    --shadow:0 10px 30px rgba(18,26,43,.10); --shadow-sm:0 2px 8px rgba(18,26,43,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer}
+  a{color:var(--accent);text-decoration:none}
+  .app{display:flex;min-height:100vh}
+
+  /* SIDEBAR */
+  .sidebar{width:236px;flex:none;background:var(--side);color:var(--side-text);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .sbrand{display:flex;align-items:center;gap:11px;padding:18px 18px 16px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#5b73e8,#8a5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;letter-spacing:-.02em}
+  .sbrand h1{font-size:15.5px;margin:0;color:#fff;font-weight:700}
+  .sbrand p{font-size:11px;margin:1px 0 0;color:var(--side-mut)}
+  .nav{padding:8px 12px;flex:1}
+  .nav .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--side-mut);padding:14px 10px 6px}
+  .nav button{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--side-text);padding:10px 11px;border-radius:9px;font-size:13.5px;font-weight:550;text-align:left;margin-bottom:2px}
+  .nav button:hover{background:rgba(255,255,255,.05);color:#fff}
+  .nav button.on{background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(79,103,230,.4)}
+  .nav button svg{width:17px;height:17px;flex:none;opacity:.9}
+  .nav .badge{margin-left:auto;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:600}
+  .nav button.on .badge{background:rgba(255,255,255,.22)}
+  .srole{border-top:1px solid var(--side-line);padding:14px}
+  .srole .cap{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--side-mut);margin-bottom:8px}
+  .roleswitch{display:flex;background:rgba(255,255,255,.06);border-radius:9px;padding:3px}
+  .roleswitch button{flex:1;border:0;background:transparent;padding:7px 8px;border-radius:7px;font-size:12px;color:var(--side-text);font-weight:600}
+  .roleswitch button.on{background:#fff;color:#1b2740}
+  .srole .who{display:flex;align-items:center;gap:9px;margin-top:12px}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#2b3a57;color:#cfe;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .srole .who small{display:block;color:var(--side-mut);font-size:11px}
+
+  /* MAIN */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{display:flex;align-items:center;gap:14px;padding:16px 26px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+  .topbar h2{margin:0;font-size:18px;font-weight:700}
+  .topbar p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+  .topbar .spacer{flex:1}
+  .page{padding:24px 26px;max-width:1180px;width:100%}
+  .view{display:none} .view.on{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .btn{background:var(--accent);color:#fff;border:0;padding:9px 15px;border-radius:9px;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:var(--accent-d)}
+  .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--bg)}
+  .btn svg{width:15px;height:15px}
+
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px;box-shadow:var(--shadow-sm)}
+  .metric .mi{display:flex;align-items:center;justify-content:space-between}
+  .metric .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+  .metric .ic svg{width:18px;height:18px}
+  .metric .val{font-size:26px;font-weight:750;margin-top:11px;letter-spacing:-.02em}
+  .metric .lab{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .metric .sub{font-size:11.5px;margin-top:7px;color:var(--green);font-weight:600}
+  .metric .sub.warn{color:var(--amber)}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm)}
+  .card .ch{padding:15px 18px;border-bottom:1px solid var(--line2);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between}
+  .card .ch small{font-weight:500;color:var(--muted);font-size:12px}
+  .card .cb{padding:16px 18px}
+
+  .distrow{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+  .distrow:last-child{margin-bottom:0}
+  .distrow .dn{width:120px;font-size:13px;flex:none}
+  .distrow .dt{flex:1;height:9px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .distrow .df{height:100%;background:linear-gradient(90deg,#5b73e8,#8a5cf6);border-radius:6px}
+  .distrow .dv{width:30px;text-align:right;font-weight:650;font-size:12.5px;color:var(--muted);flex:none}
+
+  .toprow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2)}
+  .toprow:last-child{border-bottom:0}
+  .mono{width:34px;height:34px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+  .toprow .tn{flex:1;min-width:0}
+  .toprow .tn b{font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toprow .tn span{font-size:11.5px;color:var(--muted)}
+  .ratepill{display:flex;align-items:center;gap:5px;font-weight:700;font-size:13px}
+  .stars{color:#e0a92b;font-size:12px;letter-spacing:.5px}
+
+  /* toolbar + table */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .search{flex:1 1 230px;min-width:190px;position:relative}
+  .search input{width:100%;padding:10px 12px 10px 36px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:var(--panel)}
+  .search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+  .search svg{position:absolute;left:11px;top:11px;width:16px;height:16px;color:var(--muted)}
+  select,input[type=text],input[type=number]{padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:var(--panel);color:var(--ink)}
+  select:focus,input:focus{outline:none;border-color:var(--accent)}
+  .count{color:var(--muted);font-size:12.5px;margin:0 0 11px}
+
+  .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm)}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  thead th{text-align:left;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 15px;background:#f8fafd;border-bottom:1px solid var(--line);font-weight:650;white-space:nowrap}
+  tbody td{padding:12px 15px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  tbody tr{cursor:pointer;transition:background .12s}
+  tbody tr:hover{background:#f7f9fe}
+  tbody tr:last-child td{border-bottom:0}
+  .cocell{display:flex;align-items:center;gap:11px}
+  .co{font-weight:650} .loc{color:var(--muted);font-size:12px;margin-top:1px}
+
+  .chip{display:inline-block;background:#f0f3f8;color:#44506a;border-radius:7px;padding:2px 8px;font-size:11px;margin:2px 3px 2px 0;white-space:nowrap;font-weight:550}
+  .chip.cert{background:var(--green-bg);color:#136b43}
+  .chip.cap{background:var(--accent-bg);color:#3346b4}
+  .chip.test{background:#e9f5f7;color:#0d7a8c}
+  .chip.more{background:transparent;color:var(--muted)}
+  .rate{display:flex;align-items:center;gap:7px}
+  .rate .num{font-weight:700}
+
+  .st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .st::before{content:"";width:7px;height:7px;border-radius:50%}
+  .st-approved{background:var(--green-bg);color:#136b43} .st-approved::before{background:var(--green)}
+  .st-review{background:var(--amber-bg);color:#8c5c06} .st-review::before{background:var(--amber)}
+  .st-probation{background:var(--red-bg);color:#a93a35} .st-probation::before{background:var(--red)}
+
+  /* drawer */
+  .drawer-bg{position:fixed;inset:0;background:rgba(15,21,34,.42);display:none;z-index:50}
+  .drawer-bg.on{display:block}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:520px;max-width:94vw;background:var(--panel);box-shadow:-16px 0 50px rgba(0,0,0,.22);transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;z-index:51}
+  .drawer.on{transform:none}
+  .dhead{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;gap:13px;align-items:flex-start}
+  .dhead .mono{width:46px;height:46px;font-size:16px;border-radius:11px}
+  .dhead h2{margin:0;font-size:19px}
+  .dhead .loc{font-size:12.5px;margin-top:2px}
+  .dhead .x{margin-left:auto;border:0;background:var(--bg);width:34px;height:34px;border-radius:9px;font-size:18px;color:var(--muted);flex:none}
+  .dbody{padding:4px 22px 22px;overflow:auto;flex:1}
+  .metarow{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+  .sec{padding:16px 0;border-bottom:1px solid var(--line2)}
+  .sec:last-child{border-bottom:0}
+  .sec h4{margin:0 0 10px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+  .kv div span{display:block;font-size:11px;color:var(--muted)} .kv div b{font-size:13.5px;font-weight:600}
+  .bars{display:grid;gap:11px}
+  .bar label{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px}
+  .bar label b{font-weight:700}
+  .bar .track{height:8px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:6px}
+  .risk{display:flex;gap:9px;align-items:flex-start;background:var(--red-bg);border:1px solid #f3d6d3;color:#9c3a35;border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:7px}
+  .risk svg{width:15px;height:15px;flex:none;margin-top:1px}
+  .ok{color:var(--green);font-size:13px;display:flex;align-items:center;gap:7px}
+  .att{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:12.5px;margin:2px 7px 2px 0;color:#44506a}
+  .dfoot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,21,34,.5);display:none;align-items:flex-start;justify-content:center;z-index:60;padding:34px 16px;overflow:auto}
+  .modal-bg.on{display:flex}
+  .modal{background:var(--panel);border-radius:16px;max-width:640px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.3)}
+  .mhead{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 22px;border-bottom:1px solid var(--line)}
+  .mhead h2{margin:0;font-size:18px} .mhead .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .mhead .x{border:0;background:var(--bg);width:32px;height:32px;border-radius:8px;font-size:17px;color:var(--muted)}
+  .mbody{padding:20px 22px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  .fg{display:flex;flex-direction:column;gap:6px} .fg.full{grid-column:1/3}
+  .fg label{font-size:12px;font-weight:650;color:#45506a}
+  .fg .hint{font-size:11px;color:var(--muted);font-weight:400}
+  .checks{display:flex;flex-wrap:wrap;gap:7px}
+  .checks label{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:550;cursor:pointer}
+  .checks label:hover{border-color:var(--accent)}
+  .checks input{accent-color:var(--accent)}
+  .mfoot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--line)}
+
+  /* matching */
+  .matchwrap{display:grid;grid-template-columns:316px 1fr;gap:18px;align-items:start}
+  .reqpanel{position:sticky;top:90px}
+  .reqpanel .cb .fg{margin-bottom:13px}
+  .priority{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .priority button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 4px;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
+  .priority button svg{width:16px;height:16px}
+  .priority button.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-d)}
+  .results{display:flex;flex-direction:column;gap:13px}
+  .res{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 17px;box-shadow:var(--shadow-sm)}
+  .res.best{border-color:var(--accent);box-shadow:0 0 0 2px rgba(79,103,230,.16),var(--shadow-sm)}
+  .reshead{display:flex;gap:13px;align-items:center}
+  .scorebadge{flex:none;width:62px;height:62px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:19px}
+  .scorebadge small{font-size:8.5px;font-weight:700;opacity:.9;letter-spacing:.06em}
+  .reshead .co{font-size:15.5px}
+  .besttag{display:inline-block;background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.04em;margin-left:7px;vertical-align:middle}
+  .breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;margin:13px 0 11px}
+  .bd{font-size:11.5px}
+  .bd .bl{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:3px}
+  .bd .bt{height:6px;background:var(--bg);border-radius:4px;overflow:hidden}
+  .bd .bf{height:100%;border-radius:4px;background:var(--accent)}
+  .why{font-size:12.5px;color:#3a4454;margin-top:3px;line-height:1.5}
+  .why .gd{color:#136b43;font-weight:600} .why .wo{color:#8c5c06;font-weight:600}
+  .emptyres{color:var(--muted);text-align:center;padding:48px 10px;background:var(--panel);border:1px dashed var(--line);border-radius:14px}
+  .emptyres svg{width:34px;height:34px;color:#c3cdda;margin-bottom:8px}
+
+  .comparebtn{margin:4px 0 14px}
+  .ctable{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:var(--shadow-sm);margin-top:6px;font-size:12.5px}
+  .ctable th,.ctable td{padding:10px 13px;border-bottom:1px solid var(--line2);text-align:left}
+  .ctable thead th{background:#f8fafd;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+  .ctable td:first-child{color:var(--muted);font-weight:600;width:150px}
+  .ctable tr:last-child td{border-bottom:0}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:#111a2e;color:#fff;padding:12px 20px;border-radius:11px;font-size:13.5px;opacity:0;transition:all .25s;z-index:90;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;align-items:center;gap:9px}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast svg{width:16px;height:16px;color:#6ee7a8}
+
+  @media(max-width:1020px){ .metrics{grid-template-columns:repeat(2,1fr)} .cols{grid-template-columns:1fr} .matchwrap{grid-template-columns:1fr} .reqpanel{position:static} .breakdown{grid-template-columns:repeat(2,1fr)} }
+  @media(max-width:760px){ .sidebar{display:none} .hide-sm{display:none} .metrics{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sbrand">
+      <div class="logo">PM</div>
+      <div><h1>PartnerMatch</h1><p>Manufacturing partner DB</p></div>
+    </div>
+    <nav class="nav">
+      <div class="lbl">Workspace</div>
+      <button data-tab="overview" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview</button>
+      <button data-tab="partners">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+        Partners <span class="badge" id="nav-count">0</span></button>
+      <button data-tab="match">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/><path d="M11 8v6M8 11h6"/></svg>
+        Vendor matching</button>
+    </nav>
+    <div class="srole">
+      <div class="cap">Signed in as</div>
+      <div class="roleswitch" id="roleswitch">
+        <button data-role="Admin" class="on">Admin</button>
+        <button data-role="Business Manager">Manager</button>
+      </div>
+      <div class="who"><div class="avatar" id="who-av">A</div><div><b style="color:#dfe6f2;font-size:13px" id="who-name">Admin</b><small id="who-desc">Full access — can add, edit, approve</small></div></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div><h2 id="pg-title">Overview</h2><p id="pg-sub">Your approved and prospective manufacturing partners at a glance</p></div>
+      <div class="spacer"></div>
+      <button class="btn" id="topAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 5v14M5 12h14"/></svg>Add partner</button>
+    </div>
+    <div class="page">
+
+      <!-- OVERVIEW -->
+      <div class="view on" id="view-overview">
+        <div class="metrics" id="metrics"></div>
+        <div class="cols">
+          <div class="card">
+            <div class="ch">Partners by region</div>
+            <div class="cb" id="byRegion"></div>
+          </div>
+          <div class="card">
+            <div class="ch">Capability coverage <small>partners offering each</small></div>
+            <div class="cb" id="byCap"></div>
+          </div>
+          <div class="card">
+            <div class="ch">Top rated partners</div>
+            <div class="cb" id="topRated" style="padding-top:4px;padding-bottom:4px"></div>
+          </div>
+          <div class="card">
+            <div class="ch">Needs attention <small>review / probation</small></div>
+            <div class="cb" id="attention" style="padding-top:4px;padding-bottom:4px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PARTNERS -->
+      <div class="view" id="view-partners">
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+            <input id="q" placeholder="Search company, location or material">
+          </div>
+          <select id="f-cap"><option value="">All capabilities</option></select>
+          <select id="f-cert"><option value="">All certifications</option></select>
+          <select id="f-vol"><option value="">All volumes</option></select>
+          <select id="f-region"><option value="">All regions</option></select>
+          <select id="f-status"><option value="">Any status</option><option>Approved</option><option>Under review</option><option>Probation</option></select>
+          <select id="sort">
+            <option value="rating">Sort: Rating</option>
+            <option value="lead">Sort: Lead time</option>
+            <option value="name">Sort: Name</option>
+            <option value="spend">Sort: Spend</option>
+          </select>
+        </div>
+        <p class="count" id="count"></p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr>
+              <th>Company</th>
+              <th class="hide-sm">Capabilities</th>
+              <th class="hide-sm">Key certs</th>
+              <th>Volume</th>
+              <th>Lead</th>
+              <th>Status</th>
+              <th>Rating</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MATCHING -->
+      <div class="view" id="view-match">
+        <div class="matchwrap">
+          <div class="card reqpanel">
+            <div class="ch">Customer requirements</div>
+            <div class="cb">
+              <div class="fg"><label>Technology</label>
+                <select id="m-tech"><option>Rigid</option><option>Rigid-Flex</option><option>Flex</option><option>HDI</option><option>PCBA</option><option>Box build</option></select></div>
+              <div class="fg"><label>Layer count needed</label>
+                <input type="number" id="m-layers" value="8" min="1" max="30"></div>
+              <div class="fg"><label>Volume</label>
+                <select id="m-vol"><option>Prototype</option><option>Low</option><option selected>Mid</option><option>High</option></select></div>
+              <div class="fg"><label>Surface finish</label>
+                <select id="m-finish"><option>Any</option><option>HASL</option><option>ENIG</option><option>Immersion Ag</option><option>OSP</option><option>Hard Gold</option></select></div>
+              <div class="fg"><label>Required certifications</label>
+                <div class="checks" id="m-certs"></div></div>
+              <div class="fg"><label>Required test capability</label>
+                <div class="checks" id="m-tests"></div></div>
+              <div class="fg"><label>Target lead time (weeks)</label>
+                <input type="number" id="m-lead" value="4" min="1" max="12"></div>
+              <div class="fg"><label>Region preference</label>
+                <select id="m-region"><option>Any</option><option>North America</option><option>Asia</option><option>Europe</option><option>Latin America</option></select></div>
+              <div class="fg"><label>Prioritize</label>
+                <div class="priority" id="priority">
+                  <button data-p="Balanced" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 7l9-4 9 4M5 7v6a7 3 0 0014 0V7"/></svg>Balanced</button>
+                  <button data-p="Quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.1L12 17l-5.5 2.3 1-6.1L3 8.9 9 8z"/></svg>Quality</button>
+                  <button data-p="Cost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5a2.5 2 0 015 0c0 2.5-5 1.5-5 4a2.5 2 0 005 0"/></svg>Cost</button>
+                </div></div>
+              <button class="btn" id="runMatch" style="width:100%;justify-content:center;margin-top:4px">Find matching partners</button>
+            </div>
+          </div>
+          <div>
+            <p class="count" id="mcount">Set the requirements and run a match. Partners that fail a must-have (capability, layer count, certs, tests) are ruled out; the rest are scored and ranked.</p>
+            <div class="comparebtn" id="comparebtn" style="display:none">
+              <button class="btn ghost" id="cmpToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h7v12H3zM14 6h7v12h-7z"/></svg>Compare top 3</button>
+            </div>
+            <div id="compareArea"></div>
+            <div class="results" id="results"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL DRAWER -->
+<div class="drawer-bg" id="drawerBg"></div>
+<div class="drawer" id="drawer"></div>
+
+<!-- ADD MODAL -->
+<div class="modal-bg" id="addBg"><div class="modal">
+  <div class="mhead"><div><h2>Add partner</h2><div class="sub">Simple form — no engineering knowledge needed. Fields map to the same record the matcher reads.</div></div><button class="x" onclick="closeAdd()">&times;</button></div>
+  <div class="mbody">
+    <div class="form-grid">
+      <div class="fg"><label>Company name</label><input type="text" id="a-name" placeholder="e.g. Northwind Circuits"></div>
+      <div class="fg"><label>Location <span class="hint">city, country</span></label><input type="text" id="a-loc" placeholder="Boston, MA, USA"></div>
+      <div class="fg"><label>Region</label><select id="a-region"><option>North America</option><option>Asia</option><option>Europe</option><option>Latin America</option></select></div>
+      <div class="fg"><label>Approval status</label><select id="a-status"><option>Under review</option><option>Approved</option><option>Probation</option></select></div>
+      <div class="fg"><label>Max layers</label><input type="number" id="a-layers" value="8"></div>
+      <div class="fg"><label>Default surface finish</label><select id="a-finish"><option>ENIG</option><option>HASL</option><option>Immersion Ag</option><option>OSP</option><option>Hard Gold</option></select></div>
+      <div class="fg full"><label>Capabilities</label><div class="checks" id="a-caps"></div></div>
+      <div class="fg full"><label>Certifications</label><div class="checks" id="a-certs"></div></div>
+      <div class="fg full"><label>Test &amp; inspection</label><div class="checks" id="a-tests"></div></div>
+      <div class="fg full"><label>Volume fit</label><div class="checks" id="a-vols"></div></div>
+      <div class="fg"><label>Lead time (weeks)</label><input type="number" id="a-lead" value="3"></div>
+      <div class="fg"><label>Quality rating <span class="hint">0–5</span></label><input type="number" id="a-q" value="4.2" step="0.1" min="0" max="5"></div>
+      <div class="fg full"><label>Notes</label><input type="text" id="a-notes" placeholder="Anything useful about this partner"></div>
+    </div>
+  </div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeAdd()">Cancel</button><button class="btn" id="saveAdd">Save partner</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CAPS=["Rigid","Rigid-Flex","Flex","HDI","PCBA","Box build"];
+const CERTS=["ISO 9001","AS9100","ISO 13485","IATF 16949","ITAR","UL","IPC Class 3"];
+const TESTS=["AOI","X-ray","ICT","Flying probe","Functional"];
+const VOLS=["Prototype","Low","Mid","High"];
+const REGIONS=["North America","Asia","Europe","Latin America"];
+const FINISHES=["HASL","ENIG","Immersion Ag","OSP","Hard Gold"];
+const PAL=["#4f67e6","#e0792b","#17935b","#8a5cf6","#0f9bb0","#d4504a","#c7962a","#5b8def","#d9469c"];
+
+let PARTNERS=[
+ {id:1,name:"Apex Circuits",loc:"San Jose, CA, USA",region:"North America",status:"Approved",est:2004,emp:180,caps:["Rigid","Rigid-Flex","HDI","PCBA"],layers:16,trace:"3/3 mil",finishes:["HASL","ENIG","OSP"],materials:"FR-4, Rogers",maxBoard:'18" × 24"',hdi:true,imp:true,moq:5,npi:true,payment:"Net 30",certs:["ISO 9001","IATF 16949","UL"],tests:["AOI","Flying probe","Functional"],vols:["Prototype","Low","Mid"],lead:"2–3 wks",leadWeeks:3,r:{quality:4.6,onTime:4.2,cost:3.8,resp:4.5},risk:[],spend:420,projects:6,contact:{name:"Dana Reyes",title:"Account Manager",email:"d.reyes@apexcircuits.com"},att:["MSA_Apex_2025.pdf","Audit_Apex.pdf"],notes:"Fast prototype turns with strong NPI support; reliable for mixed-volume programs."},
+ {id:2,name:"FlexTech PCB",loc:"Austin, TX, USA",region:"North America",status:"Approved",est:2010,emp:95,caps:["Flex","Rigid-Flex","HDI"],layers:10,trace:"2.5/2.5 mil",finishes:["ENIG","Immersion Ag"],materials:"Polyimide, FR-4",maxBoard:'12" × 18"',hdi:true,imp:true,moq:3,npi:true,payment:"Net 30",certs:["ISO 9001","AS9100","ISO 13485","UL"],tests:["AOI","X-ray","Flying probe"],vols:["Prototype","Low"],lead:"3–4 wks",leadWeeks:4,r:{quality:4.8,onTime:4.5,cost:3.5,resp:4.7},risk:[],spend:310,projects:4,contact:{name:"Marcus Hall",title:"Sales Engineer",email:"mhall@flextechpcb.com"},att:["Quote_FlexTech.pdf"],notes:"Specialist in high-reliability flex and rigid-flex. Premium pricing, excellent yields."},
+ {id:3,name:"NovaBoard Assembly",loc:"Shenzhen, China",region:"Asia",status:"Approved",est:2001,emp:1200,caps:["Rigid","HDI","PCBA","Box build"],layers:24,trace:"3/3 mil",finishes:["HASL","ENIG","OSP"],materials:"FR-4, high-Tg",maxBoard:'20" × 24"',hdi:true,imp:true,moq:50,npi:false,payment:"Net 45",certs:["ISO 9001","IATF 16949","UL"],tests:["AOI","X-ray","ICT","Functional"],vols:["Mid","High"],lead:"1–2 wks",leadWeeks:2,r:{quality:4.2,onTime:4.6,cost:4.8,resp:4.0},risk:["Tariff exposure on US imports","Longer shipping lead to US docks"],spend:1200,projects:9,contact:{name:"Li Wei",title:"Key Account",email:"liwei@novaboard.cn"},att:["Audit_Nova_2025.pdf"],notes:"High-volume turnkey assembly at very competitive pricing; best for mature, stable designs."},
+ {id:4,name:"Meridian Microelectronics",loc:"Guadalajara, Mexico",region:"Latin America",status:"Approved",est:2008,emp:240,caps:["Rigid","Rigid-Flex","PCBA"],layers:18,trace:"3/3 mil",finishes:["ENIG","HASL","Hard Gold"],materials:"FR-4, Rogers, polyimide",maxBoard:'16" × 20"',hdi:false,imp:true,moq:10,npi:true,payment:"Net 30",certs:["AS9100","ISO 13485","ITAR","UL"],tests:["AOI","X-ray","ICT"],vols:["Low","Mid"],lead:"4–5 wks",leadWeeks:5,r:{quality:4.7,onTime:4.4,cost:3.6,resp:4.3},risk:["Capacity constraints in Q4"],spend:540,projects:5,contact:{name:"Sofía Márquez",title:"Program Manager",email:"smarquez@meridianmicro.mx"},att:["ITAR_cert.pdf","Audit_Meridian.pdf"],notes:"ITAR-registered nearshore option for US customers. Strong for regulated, low-to-mid volume."},
+ {id:5,name:"BluePeak PCB",loc:"Penang, Malaysia",region:"Asia",status:"Under review",est:2013,emp:400,caps:["Rigid","HDI","PCBA"],layers:14,trace:"3.5/3.5 mil",finishes:["HASL","ENIG"],materials:"FR-4, metal-core",maxBoard:'18" × 22"',hdi:true,imp:false,moq:25,npi:false,payment:"Net 45",certs:["IATF 16949","UL","ISO 9001"],tests:["AOI","ICT","Functional"],vols:["Mid","High"],lead:"2–3 wks",leadWeeks:3,r:{quality:4.1,onTime:4.3,cost:4.6,resp:3.9},risk:["New vendor — limited order history","Audit scheduled, not yet complete"],spend:95,projects:2,contact:{name:"Arif Tan",title:"Sales",email:"arif@bluepeakpcb.com"},att:["Intro_BluePeak.pdf"],notes:"Strong automotive-volume manufacturer; lower tariff exposure than China. Still qualifying."},
+ {id:6,name:"Ironwood Electronics",loc:"Minneapolis, MN, USA",region:"North America",status:"Approved",est:1996,emp:150,caps:["Rigid-Flex","Flex","HDI","PCBA","Box build"],layers:12,trace:"2.5/2.5 mil",finishes:["ENIG","Hard Gold","Immersion Ag"],materials:"Polyimide, Rogers",maxBoard:'12" × 16"',hdi:true,imp:true,moq:1,npi:true,payment:"Net 30",certs:["AS9100","ISO 13485","ITAR","UL","ISO 9001"],tests:["AOI","X-ray","ICT","Flying probe","Functional"],vols:["Prototype","Low"],lead:"5–6 wks",leadWeeks:6,r:{quality:4.9,onTime:4.6,cost:3.2,resp:4.8},risk:[],spend:680,projects:7,contact:{name:"Rachel Okafor",title:"Director, Sales",email:"rokafor@ironwoodelec.com"},att:["AS9100_cert.pdf","Audit_Ironwood.pdf"],notes:"Highest reliability in the base — aerospace/defense and implantable-grade. Premium, longer lead."},
+ {id:7,name:"Cathode Labs",loc:"Eindhoven, Netherlands",region:"Europe",status:"Approved",est:2011,emp:70,caps:["Flex","Rigid-Flex","HDI"],layers:10,trace:"3/3 mil",finishes:["ENIG","Immersion Ag"],materials:"Polyimide, FR-4",maxBoard:'10" × 14"',hdi:true,imp:true,moq:5,npi:true,payment:"Net 30",certs:["ISO 13485","UL","ISO 9001"],tests:["AOI","X-ray","Flying probe"],vols:["Prototype","Low","Mid"],lead:"3–4 wks",leadWeeks:4,r:{quality:4.5,onTime:4.1,cost:4.0,resp:4.4},risk:[],spend:260,projects:4,contact:{name:"Jeroen Bakker",title:"Commercial Lead",email:"j.bakker@cathodelabs.nl"},att:["Quote_Cathode.pdf"],notes:"European medical-device specialist; convenient for EU-based programs and CE work."},
+ {id:8,name:"Summit Assembly Co",loc:"Portland, OR, USA",region:"North America",status:"Approved",est:2007,emp:110,caps:["PCBA","Box build","Rigid"],layers:12,trace:"3/3 mil",finishes:["HASL","ENIG","OSP"],materials:"FR-4",maxBoard:'16" × 20"',hdi:false,imp:false,moq:10,npi:true,payment:"Net 30",certs:["ISO 13485","UL","ISO 9001"],tests:["AOI","ICT","Functional"],vols:["Low","Mid"],lead:"2–3 wks",leadWeeks:3,r:{quality:4.3,onTime:4.5,cost:4.2,resp:4.6},risk:[],spend:380,projects:5,contact:{name:"Beth Carlson",title:"Account Manager",email:"bcarlson@summitassembly.com"},att:["Audit_Summit.pdf"],notes:"Turnkey box build and cable assembly; dependable domestic mid-volume partner."},
+ {id:9,name:"Tsinghua Circuit Works",loc:"Suzhou, China",region:"Asia",status:"Approved",est:2005,emp:900,caps:["Rigid","HDI","PCBA"],layers:26,trace:"2.5/2.5 mil",finishes:["ENIG","OSP","HASL"],materials:"FR-4, high-Tg, Rogers",maxBoard:'20" × 24"',hdi:true,imp:true,moq:50,npi:false,payment:"Net 45",certs:["ISO 9001","IATF 16949","UL","IPC Class 3"],tests:["AOI","X-ray","ICT","Flying probe","Functional"],vols:["Mid","High"],lead:"2–3 wks",leadWeeks:3,r:{quality:4.4,onTime:4.5,cost:4.7,resp:4.1},risk:["Tariff exposure on US imports"],spend:890,projects:8,contact:{name:"Chen Hao",title:"Export Sales",email:"chen.hao@tsinghuacw.cn"},att:["Audit_Tsinghua.pdf","IPC_Class3.pdf"],notes:"High layer-count and HDI at volume with IPC Class 3; strong value for complex rigid boards."},
+ {id:10,name:"Alpine PCB Solutions",loc:"Munich, Germany",region:"Europe",status:"Approved",est:1999,emp:320,caps:["Rigid","Rigid-Flex","PCBA"],layers:20,trace:"3/3 mil",finishes:["ENIG","Hard Gold"],materials:"FR-4, Rogers",maxBoard:'18" × 24"',hdi:true,imp:true,moq:10,npi:true,payment:"Net 30",certs:["AS9100","IATF 16949","UL","ISO 9001"],tests:["AOI","X-ray","ICT","Functional"],vols:["Low","Mid","High"],lead:"3–4 wks",leadWeeks:4,r:{quality:4.6,onTime:4.4,cost:3.7,resp:4.3},risk:[],spend:610,projects:6,contact:{name:"Petra Vogel",title:"Sales Director",email:"p.vogel@alpinepcb.de"},att:["Audit_Alpine.pdf"],notes:"Well-rounded EU partner spanning aerospace and automotive; scales from low to high volume."},
+ {id:11,name:"Harbor Flex Circuits",loc:"San Diego, CA, USA",region:"North America",status:"Under review",est:2016,emp:55,caps:["Flex","Rigid-Flex"],layers:8,trace:"2/2 mil",finishes:["ENIG","Immersion Ag"],materials:"Polyimide",maxBoard:'9" × 12"',hdi:true,imp:true,moq:2,npi:true,payment:"Net 15",certs:["ISO 9001","ISO 13485"],tests:["AOI","X-ray","Flying probe"],vols:["Prototype","Low"],lead:"3–4 wks",leadWeeks:4,r:{quality:4.4,onTime:4.0,cost:4.1,resp:4.5},risk:["New vendor — probation review pending"],spend:70,projects:3,contact:{name:"Tomás Vega",title:"Founder",email:"tomas@harborflex.com"},att:["Intro_Harbor.pdf"],notes:"Agile fine-line flex shop, great for early prototypes. Still building a track record."},
+ {id:12,name:"Kestrel Defense Electronics",loc:"Huntsville, AL, USA",region:"North America",status:"Approved",est:2002,emp:260,caps:["Rigid","Rigid-Flex","HDI","PCBA"],layers:22,trace:"2.5/2.5 mil",finishes:["ENIG","Hard Gold"],materials:"Rogers, FR-4, polyimide",maxBoard:'16" × 20"',hdi:true,imp:true,moq:5,npi:true,payment:"Net 30",certs:["AS9100","ITAR","UL","IPC Class 3","ISO 9001"],tests:["AOI","X-ray","ICT","Flying probe","Functional"],vols:["Low","Mid"],lead:"5–7 wks",leadWeeks:7,r:{quality:4.8,onTime:4.5,cost:3.1,resp:4.4},risk:[],spend:720,projects:6,contact:{name:"Gail Pruitt",title:"Business Dev",email:"gpruitt@kestreldef.com"},att:["ITAR_Kestrel.pdf","AS9100_Kestrel.pdf"],notes:"Defense-grade ITAR partner with IPC Class 3; premium pricing and longer lead, top reliability."},
+ {id:13,name:"Lotus Electronics",loc:"Bangkok, Thailand",region:"Asia",status:"Approved",est:2009,emp:500,caps:["Rigid","PCBA","Box build"],layers:16,trace:"3/3 mil",finishes:["HASL","ENIG","OSP"],materials:"FR-4",maxBoard:'18" × 22"',hdi:false,imp:false,moq:25,npi:false,payment:"Net 45",certs:["ISO 9001","IATF 16949","UL"],tests:["AOI","ICT","Functional"],vols:["Mid","High"],lead:"2–4 wks",leadWeeks:4,r:{quality:4.2,onTime:4.3,cost:4.5,resp:4.0},risk:[],spend:430,projects:5,contact:{name:"Nattaya Srisai",title:"Account Lead",email:"nattaya@lotuselec.co.th"},att:["Audit_Lotus.pdf"],notes:"Competitive mid/high-volume Asian partner with lower tariff exposure than China."},
+ {id:14,name:"Granite Peak Assembly",loc:"Denver, CO, USA",region:"North America",status:"Probation",est:2018,emp:40,caps:["PCBA","Box build"],layers:8,trace:"4/4 mil",finishes:["HASL","ENIG"],materials:"FR-4",maxBoard:'14" × 18"',hdi:false,imp:false,moq:5,npi:true,payment:"Net 15",certs:["ISO 9001"],tests:["AOI","Functional"],vols:["Prototype","Low"],lead:"2–3 wks",leadWeeks:3,r:{quality:3.9,onTime:3.8,cost:4.4,resp:4.2},risk:["On probation — 2 late deliveries in 2025","Limited certifications for regulated work"],spend:38,projects:2,contact:{name:"Cal Jensen",title:"Owner",email:"cal@granitepeakasm.com"},att:["Intro_Granite.pdf"],notes:"Low-cost domestic assembly for simple boards. Kept on probation until delivery improves."}
+];
+let ROLE="Admin", nextId=15;
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function avg(r){return (r.quality+r.onTime+r.cost+r.resp)/4;}
+function stars(n){var f=Math.round(n);return "★★★★★".slice(0,f)+"☆☆☆☆☆".slice(0,5-f);}
+function colorOf(name){var h=0;for(var i=0;i<name.length;i++)h+=name.charCodeAt(i);return PAL[h%PAL.length];}
+function initials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();}
+function monogram(p,cls){return '<span class="mono '+(cls||'')+'" style="background:'+colorOf(p.name)+'">'+initials(p.name)+'</span>';}
+function chips(arr,cls,max){var a=arr.slice(0,max||arr.length).map(x=>'<span class="chip '+(cls||'')+'">'+x+'</span>').join('');if(max&&arr.length>max)a+='<span class="chip more">+'+(arr.length-max)+'</span>';return a;}
+function stCls(s){return s==="Approved"?"st-approved":s==="Under review"?"st-review":"st-probation";}
+function barColor(v){return v>=4.4?'var(--green)':v>=3.8?'var(--accent)':'var(--amber)';}
+
+/* ---------- OVERVIEW ---------- */
+function renderOverview(){
+  var total=PARTNERS.length;
+  var approved=PARTNERS.filter(p=>p.status==="Approved").length;
+  var attention=PARTNERS.filter(p=>p.status!=="Approved").length;
+  var avgLead=(PARTNERS.reduce((a,p)=>a+p.leadWeeks,0)/total).toFixed(1);
+  var spend=PARTNERS.reduce((a,p)=>a+p.spend,0);
+  var regions=new Set(PARTNERS.map(p=>p.region)).size;
+  var M=[
+    {ic:'<svg viewBox="0 0 24 24" fill="none" stroke="#3346b4" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg>',bg:'var(--accent-bg)',val:total,lab:"Partners in database",sub:regions+" regions covered"},
+    {ic:'<svg viewBox="0 0 24 24" fill="none" stroke="#136b43" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>',bg:'var(--green-bg)',val:approved,lab:"Approved & active",sub:Math.round(approved/total*100)+"% of base"},
+    {ic:'<svg viewBox="0 0 24 24" fill="none" stroke="#8c5c06" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>',bg:'var(--amber-bg)',val:attention,lab:"Need attention",sub:"review / probation",warn:true},
+    {ic:'<svg viewBox="0 0 24 24" fill="none" stroke="#0d7a8c" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',bg:'#e9f5f7',val:avgLead+" wk",lab:"Avg lead time",sub:"$"+(spend/1000).toFixed(1)+"M lifetime spend"}
+  ];
+  $('#metrics').innerHTML=M.map(m=>'<div class="metric"><div class="mi"><div class="ic" style="background:'+m.bg+'">'+m.ic+'</div></div><div class="val">'+m.val+'</div><div class="lab">'+m.lab+'</div><div class="sub '+(m.warn?'warn':'')+'">'+m.sub+'</div></div>').join('');
+
+  // by region
+  var rc={}; REGIONS.forEach(r=>rc[r]=0); PARTNERS.forEach(p=>rc[p.region]++);
+  var rmax=Math.max(...Object.values(rc),1);
+  $('#byRegion').innerHTML=REGIONS.map(r=>'<div class="distrow"><div class="dn">'+r+'</div><div class="dt"><div class="df" style="width:'+(rc[r]/rmax*100)+'%"></div></div><div class="dv">'+rc[r]+'</div></div>').join('');
+
+  // by cap
+  var cc={}; CAPS.forEach(c=>cc[c]=0); PARTNERS.forEach(p=>p.caps.forEach(c=>cc[c]++));
+  var cmax=Math.max(...Object.values(cc),1);
+  $('#byCap').innerHTML=CAPS.map(c=>'<div class="distrow"><div class="dn">'+c+'</div><div class="dt"><div class="df" style="width:'+(cc[c]/cmax*100)+'%"></div></div><div class="dv">'+cc[c]+'</div></div>').join('');
+
+  // top rated
+  var top=[...PARTNERS].sort((a,b)=>avg(b.r)-avg(a.r)).slice(0,5);
+  $('#topRated').innerHTML=top.map(p=>'<div class="toprow" onclick="openDetail('+p.id+')">'+monogram(p)+'<div class="tn"><b>'+p.name+'</b><span>'+p.loc+'</span></div><div class="ratepill">'+avg(p.r).toFixed(1)+'<span class="stars">'+stars(avg(p.r))+'</span></div></div>').join('');
+
+  // attention
+  var att=PARTNERS.filter(p=>p.status!=="Approved");
+  $('#attention').innerHTML=att.length?att.map(p=>'<div class="toprow" onclick="openDetail('+p.id+')">'+monogram(p)+'<div class="tn"><b>'+p.name+'</b><span>'+p.loc+'</span></div><span class="st '+stCls(p.status)+'">'+p.status+'</span></div>').join('')
+    :'<div style="color:var(--muted);padding:14px 0;text-align:center">All partners are approved. Nothing flagged.</div>';
+}
+
+/* ---------- PARTNERS TABLE ---------- */
+function fillSelect(id,arr){var s=$(id);arr.forEach(v=>{var o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);});}
+fillSelect('#f-cap',CAPS);fillSelect('#f-cert',CERTS);fillSelect('#f-vol',VOLS);fillSelect('#f-region',REGIONS);
+
+function renderRows(){
+  var q=$('#q').value.toLowerCase(),cap=$('#f-cap').value,cert=$('#f-cert').value,vol=$('#f-vol').value,reg=$('#f-region').value,st=$('#f-status').value,sort=$('#sort').value;
+  var list=PARTNERS.filter(p=>{
+    if(q && !(p.name.toLowerCase().includes(q)||p.loc.toLowerCase().includes(q)||p.materials.toLowerCase().includes(q))) return false;
+    if(cap && !p.caps.includes(cap)) return false;
+    if(cert && !p.certs.includes(cert)) return false;
+    if(vol && !p.vols.includes(vol)) return false;
+    if(reg && p.region!==reg) return false;
+    if(st && p.status!==st) return false;
+    return true;
+  });
+  list.sort((a,b)=> sort==="name"?a.name.localeCompare(b.name) : sort==="lead"?a.leadWeeks-b.leadWeeks : sort==="spend"?b.spend-a.spend : avg(b.r)-avg(a.r));
+  $('#count').textContent=list.length+" of "+PARTNERS.length+" partners";
+  $('#nav-count').textContent=PARTNERS.length;
+  $('#rows').innerHTML=list.map(p=>'<tr onclick="openDetail('+p.id+')">'+
+    '<td><div class="cocell">'+monogram(p)+'<div><div class="co">'+p.name+'</div><div class="loc">'+p.loc+'</div></div></div></td>'+
+    '<td class="hide-sm">'+chips(p.caps,'cap',3)+'</td>'+
+    '<td class="hide-sm">'+chips(p.certs,'cert',2)+'</td>'+
+    '<td>'+p.vols.join(', ')+'</td>'+
+    '<td>'+p.lead+'</td>'+
+    '<td><span class="st '+stCls(p.status)+'">'+p.status+'</span></td>'+
+    '<td><div class="rate"><span class="num">'+avg(p.r).toFixed(1)+'</span><span class="stars">'+stars(avg(p.r))+'</span></div></td></tr>').join('')
+    || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:34px">No partners match these filters.</td></tr>';
+}
+['#q','#f-cap','#f-cert','#f-vol','#f-region','#f-status','#sort'].forEach(s=>$(s).addEventListener('input',renderRows));
+
+/* ---------- DETAIL DRAWER ---------- */
+function openDetail(id){
+  var p=PARTNERS.find(x=>x.id===id);
+  var bars=Object.entries({Quality:p.r.quality,"On-time":p.r.onTime,"Cost competitiveness":p.r.cost,Responsiveness:p.r.resp})
+    .map(([k,v])=>'<div class="bar"><label><span>'+k+'</span><b>'+v.toFixed(1)+'</b></label><div class="track"><div class="fill" style="width:'+(v/5*100)+'%;background:'+barColor(v)+'"></div></div></div>').join('');
+  var riskHtml=p.risk.length
+    ? p.risk.map(r=>'<div class="risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>'+r+'</div>').join('')
+    : '<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><path d="M20 6L9 17l-5-5"/></svg>No open risk flags.</div>';
+  $('#drawer').innerHTML=
+    '<div class="dhead">'+monogram(p)+
+      '<div><h2>'+p.name+'</h2><div class="loc">'+p.loc+' · '+p.region+'</div>'+
+      '<div class="metarow"><span class="st '+stCls(p.status)+'">'+p.status+'</span><span class="chip">Est. '+p.est+'</span><span class="chip">'+p.emp+' staff</span><span class="chip">'+avg(p.r).toFixed(1)+'★ overall</span></div></div>'+
+      '<button class="x" onclick="closeDrawer()">&times;</button></div>'+
+    '<div class="dbody">'+
+      '<div class="sec"><h4>Capabilities</h4>'+chips(p.caps,'cap')+'</div>'+
+      '<div class="sec"><h4>Technical profile</h4><div class="kv">'+
+        '<div><span>Max layers</span><b>'+p.layers+'</b></div>'+
+        '<div><span>Min trace / space</span><b>'+p.trace+'</b></div>'+
+        '<div><span>Surface finishes</span><b>'+p.finishes.join(', ')+'</b></div>'+
+        '<div><span>Materials</span><b>'+p.materials+'</b></div>'+
+        '<div><span>Max panel size</span><b>'+p.maxBoard+'</b></div>'+
+        '<div><span>HDI / microvia</span><b>'+(p.hdi?'Yes':'No')+'</b></div>'+
+        '<div><span>Controlled impedance</span><b>'+(p.imp?'Yes':'No')+'</b></div>'+
+        '<div><span>Volume fit</span><b>'+p.vols.join(', ')+'</b></div></div></div>'+
+      '<div class="sec"><h4>Test &amp; inspection</h4>'+chips(p.tests,'test')+'</div>'+
+      '<div class="sec"><h4>Certifications</h4>'+chips(p.certs,'cert')+'</div>'+
+      '<div class="sec"><h4>Commercial terms</h4><div class="kv">'+
+        '<div><span>Lead time</span><b>'+p.lead+'</b></div>'+
+        '<div><span>MOQ</span><b>'+p.moq+' pcs</b></div>'+
+        '<div><span>NPI support</span><b>'+(p.npi?'Yes':'No')+'</b></div>'+
+        '<div><span>Payment terms</span><b>'+p.payment+'</b></div>'+
+        '<div><span>Lifetime spend</span><b>$'+p.spend+'k</b></div>'+
+        '<div><span>Active projects</span><b>'+p.projects+'</b></div></div></div>'+
+      '<div class="sec"><h4>Internal scorecard</h4><div class="bars">'+bars+'</div></div>'+
+      '<div class="sec"><h4>Risk flags</h4>'+riskHtml+'</div>'+
+      '<div class="sec"><h4>Primary contact</h4><div class="kv"><div><span>Name</span><b>'+p.contact.name+'</b></div><div><span>Role</span><b>'+p.contact.title+'</b></div><div style="grid-column:1/3"><span>Email</span><b>'+p.contact.email+'</b></div></div></div>'+
+      '<div class="sec"><h4>Notes</h4><div>'+p.notes+'</div></div>'+
+      '<div class="sec"><h4>Documents</h4>'+p.att.map(a=>'<span class="att">📎 '+a+'</span>').join('')+'</div>'+
+    '</div>'+
+    '<div class="dfoot">'+
+      (ROLE==="Admin"
+        ? (p.status!=="Approved"?'<button class="btn ghost" onclick="approve('+p.id+')">Mark approved</button>':'')+'<button class="btn ghost" onclick="toast(\'Edit form would open here\')">Edit</button><button class="btn" onclick="closeDrawer()">Close</button>'
+        : '<span style="color:var(--muted);font-size:12.5px;align-self:center;margin-right:auto">View only — switch to Admin to edit or approve</span><button class="btn" onclick="closeDrawer()">Close</button>')+
+    '</div>';
+  $('#drawer').classList.add('on');$('#drawerBg').classList.add('on');
+}
+function closeDrawer(){$('#drawer').classList.remove('on');$('#drawerBg').classList.remove('on');}
+$('#drawerBg').addEventListener('click',closeDrawer);
+function approve(id){var p=PARTNERS.find(x=>x.id===id);p.status="Approved";p.risk=[];closeDrawer();refreshAll();toast(p.name+' marked approved');}
+
+/* ---------- ADD PARTNER ---------- */
+function makeChecks(id,arr,sel){$(id).innerHTML=arr.map(v=>'<label><input type="checkbox" value="'+v+'" '+(sel&&sel.includes(v)?'checked':'')+'>'+v+'</label>').join('');}
+makeChecks('#a-caps',CAPS,["Rigid"]);makeChecks('#a-certs',CERTS,["ISO 9001"]);makeChecks('#a-tests',TESTS,["AOI"]);makeChecks('#a-vols',VOLS,["Low"]);
+makeChecks('#m-certs',CERTS);makeChecks('#m-tests',TESTS);
+function openAdd(){ if(ROLE!=="Admin"){toast("Only Admins can add partners");return;} $('#addBg').classList.add('on'); }
+function closeAdd(){$('#addBg').classList.remove('on');}
+$('#topAdd').addEventListener('click',openAdd);
+$('#addBg').addEventListener('click',e=>{if(e.target===$('#addBg'))closeAdd();});
+function checked(id){return $$(id+' input:checked').map(c=>c.value);}
+$('#saveAdd').addEventListener('click',()=>{
+  var name=$('#a-name').value.trim(); if(!name){toast('Enter a company name');return;}
+  var q=parseFloat($('#a-q').value)||4;
+  PARTNERS.unshift({id:nextId++,name:name,loc:$('#a-loc').value||'—',region:$('#a-region').value,status:$('#a-status').value,
+    est:2020,emp:60,caps:checked('#a-caps'),layers:+$('#a-layers').value||8,trace:"3/3 mil",finishes:[$('#a-finish').value],
+    materials:"FR-4",maxBoard:'16" × 20"',hdi:checked('#a-caps').includes("HDI"),imp:false,moq:10,npi:true,payment:"Net 30",
+    certs:checked('#a-certs'),tests:checked('#a-tests'),vols:checked('#a-vols'),lead:($('#a-lead').value||3)+" wks",leadWeeks:+$('#a-lead').value||3,
+    r:{quality:q,onTime:Math.max(0,q-0.2),cost:Math.max(0,q-0.3),resp:q},risk:$('#a-status').value!=="Approved"?["Newly added — pending qualification"]:[],
+    spend:0,projects:0,contact:{name:"—",title:"—",email:"—"},att:[],notes:$('#a-notes').value||"Added via the app."});
+  closeAdd();refreshAll();toast('Partner "'+name+'" added');
+  $('#a-name').value='';$('#a-loc').value='';$('#a-notes').value='';
+  switchTab('partners');
+});
+
+/* ---------- ROLES ---------- */
+$('#roleswitch').addEventListener('click',e=>{
+  if(!e.target.dataset.role)return;
+  ROLE=e.target.dataset.role;
+  $$('#roleswitch button').forEach(b=>b.classList.toggle('on',b.dataset.role===ROLE));
+  $('#who-av').textContent=ROLE==="Admin"?"A":"M";
+  $('#who-name').textContent=ROLE;
+  $('#who-desc').textContent=ROLE==="Admin"?"Full access — can add, edit, approve":"Read-only — search, view and match";
+  $('#topAdd').style.display=ROLE==="Admin"?"":"none";
+  toast('Signed in as '+ROLE);
+});
+
+/* ---------- TABS ---------- */
+var TITLES={overview:["Overview","Your approved and prospective manufacturing partners at a glance"],partners:["Partners","Searchable, filterable database of every manufacturing partner"],match:["Vendor matching","Describe a job and the engine ranks partners that can actually build it"]};
+function switchTab(tab){
+  $$('.nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));
+  $$('.view').forEach(v=>v.classList.remove('on'));$('#view-'+tab).classList.add('on');
+  $('#pg-title').textContent=TITLES[tab][0];$('#pg-sub').textContent=TITLES[tab][1];
+}
+$$('.nav button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+/* ---------- MATCHING ---------- */
+var PRIORITY="Balanced";
+$('#priority').addEventListener('click',e=>{var b=e.target.closest('button');if(!b)return;PRIORITY=b.dataset.p;$$('#priority button').forEach(x=>x.classList.toggle('on',x===b));});
+
+function scoreOf(p,req){
+  if(!p.caps.includes(req.tech)) return null;
+  if(p.layers<req.layers) return null;
+  for(var c of req.certs){ if(!p.certs.includes(c)) return null; }
+  for(var t of req.tests){ if(!p.tests.includes(t)) return null; }
+  var w={Quality:22,"On-time":10,Cost:15,Lead:18,Volume:15,Region:8,Specs:12};
+  if(PRIORITY==="Quality"){w.Quality=30;w["On-time"]=14;w.Cost=9;w.Lead=13;w.Volume=12;}
+  else if(PRIORITY==="Cost"){w.Cost=27;w.Quality=16;w.Lead=14;w.Volume=14;}
+  var parts={},reasons=[],gaps=[];
+  parts.Quality=Math.round(w.Quality*p.r.quality/5);
+  parts["On-time"]=Math.round(w["On-time"]*p.r.onTime/5);
+  parts.Cost=Math.round(w.Cost*p.r.cost/5);
+  var lv=p.leadWeeks<=req.lead?1:p.leadWeeks<=req.lead+1?0.6:p.leadWeeks<=req.lead+2?0.3:0.1;
+  parts.Lead=Math.round(w.Lead*lv);
+  parts.Volume=Math.round(w.Volume*(p.vols.includes(req.vol)?1:0.3));
+  parts.Region=Math.round(w.Region*((req.region==="Any"||p.region===req.region)?1:0.4));
+  var sv=0.5;if(p.layers>=req.layers)sv+=0.2;if(req.finish==="Any"||p.finishes.includes(req.finish))sv+=0.3;else sv-=0.1;
+  parts.Specs=Math.round(w.Specs*Math.max(0,Math.min(1,sv)));
+  var totalW=Object.values(w).reduce((a,b)=>a+b,0);
+  var raw=Object.values(parts).reduce((a,b)=>a+b,0);
+  var score=Math.round(Math.min(100,raw/totalW*100));
+  // narrative
+  reasons.push("handles "+req.tech+" up to "+p.layers+" layers");
+  if(req.certs.length) reasons.push(req.certs.join(", ")+" certified");
+  if(req.tests.length) reasons.push("has "+req.tests.join(", "));
+  if(p.vols.includes(req.vol)) reasons.push("serves "+req.vol.toLowerCase()+" volume"); else gaps.push("not a typical "+req.vol.toLowerCase()+"-volume shop");
+  if(p.leadWeeks<=req.lead) reasons.push(p.lead+" lead meets your "+req.lead+"-wk target"); else gaps.push(p.lead+" lead is over your "+req.lead+"-wk target");
+  if(req.region!=="Any"&&p.region===req.region) reasons.push("in your preferred "+p.region); else if(req.region!=="Any") gaps.push("located in "+p.region+", not "+req.region);
+  if(req.finish!=="Any"&&!p.finishes.includes(req.finish)) gaps.push("doesn't list "+req.finish+" finish");
+  if((p.r.quality+p.r.onTime)/2>=4.4) reasons.push("strong quality/on-time ("+p.r.quality.toFixed(1)+"/"+p.r.onTime.toFixed(1)+")");
+  if(p.r.cost<=3.5) gaps.push("premium pricing (cost "+p.r.cost.toFixed(1)+"/5)");
+  if(p.status!=="Approved") gaps.push(p.status.toLowerCase()+" — not yet fully qualified");
+  return {score:score,parts:parts,maxW:w,reasons:reasons,gaps:gaps};
+}
+function scoreColor(s){return s>=80?'var(--green)':s>=65?'var(--accent)':'var(--amber)';}
+var LAST=[];
+$('#runMatch').addEventListener('click',()=>{
+  var req={tech:$('#m-tech').value,layers:+$('#m-layers').value||1,vol:$('#m-vol').value,finish:$('#m-finish').value,
+    certs:checked('#m-certs'),tests:checked('#m-tests'),lead:+$('#m-lead').value||4,region:$('#m-region').value};
+  var scored=[],ruled=0;
+  PARTNERS.forEach(p=>{var s=scoreOf(p,req);if(s)scored.push({p:p,s:s});else ruled++;});
+  scored.sort((a,b)=>b.s.score-a.s.score);
+  LAST=scored;
+  $('#compareArea').innerHTML='';
+  if(!scored.length){
+    $('#comparebtn').style.display='none';
+    $('#mcount').textContent='No partners pass the must-haves.';
+    $('#results').innerHTML='<div class="emptyres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><div>No partner meets '+req.tech+' at '+req.layers+'+ layers with '+(req.certs.join(", ")||'those requirements')+'.<br>'+ruled+' partners ruled out on must-haves. Try relaxing a requirement.</div></div>';
+    return;
+  }
+  $('#comparebtn').style.display=scored.length>1?'':'none';
+  $('#cmpToggle').textContent='Compare top '+Math.min(3,scored.length);
+  $('#mcount').innerHTML='<b>'+scored.length+'</b> matching partners, ranked by fit'+(ruled?' · <b>'+ruled+'</b> ruled out on must-haves (capability, layers, certs or tests)':'');
+  $('#results').innerHTML=scored.map((it,i)=>{
+    var p=it.p,s=it.s;
+    var bd=Object.keys(s.parts).map(k=>{var pct=s.maxW[k]?s.parts[k]/s.maxW[k]*100:0;return '<div class="bd"><div class="bl"><span>'+k+'</span><span>'+s.parts[k]+'/'+s.maxW[k]+'</span></div><div class="bt"><div class="bf" style="width:'+pct+'%;background:'+scoreColor(s.score)+'"></div></div></div>';}).join('');
+    return '<div class="res'+(i===0?' best':'')+'">'+
+      '<div class="reshead">'+
+        '<div class="scorebadge" style="background:'+scoreColor(s.score)+'"><small>MATCH</small>'+s.score+'%</div>'+
+        '<div style="flex:1">'+
+          '<div class="co">'+p.name+(i===0?'<span class="besttag">BEST FIT</span>':'')+'</div>'+
+          '<div class="loc">'+p.loc+' · '+p.region+' · '+p.lead+' lead · <span class="st '+stCls(p.status)+'" style="padding:1px 8px">'+p.status+'</span></div>'+
+        '</div>'+
+        '<button class="btn ghost" style="padding:7px 12px" onclick="openDetail('+p.id+')">View</button>'+
+      '</div>'+
+      '<div class="breakdown">'+bd+'</div>'+
+      '<div class="why"><span class="gd">Why it fits:</span> '+s.reasons.join("; ")+'.'+(s.gaps.length?' <span class="wo">Watch-outs:</span> '+s.gaps.join("; ")+'.':'')+'</div>'+
+    '</div>';
+  }).join('');
+});
+$('#cmpToggle').addEventListener('click',()=>{
+  var area=$('#compareArea');
+  if(area.innerHTML){area.innerHTML='';return;}
+  var top=LAST.slice(0,3);
+  var rows=[
+    ["Match score",top.map(t=>'<b style="color:'+scoreColor(t.s.score)+'">'+t.s.score+'%</b>')],
+    ["Location",top.map(t=>t.p.loc)],
+    ["Status",top.map(t=>'<span class="st '+stCls(t.p.status)+'" style="padding:1px 8px">'+t.p.status+'</span>')],
+    ["Max layers",top.map(t=>t.p.layers)],
+    ["Lead time",top.map(t=>t.p.lead)],
+    ["MOQ",top.map(t=>t.p.moq+" pcs")],
+    ["Quality",top.map(t=>t.p.r.quality.toFixed(1)+"★")],
+    ["Cost score",top.map(t=>t.p.r.cost.toFixed(1)+"/5")],
+    ["Certs",top.map(t=>t.p.certs.join(", "))],
+    ["Lifetime spend",top.map(t=>"$"+t.p.spend+"k")]
+  ];
+  area.innerHTML='<table class="ctable"><thead><tr><th></th>'+top.map(t=>'<th>'+t.p.name+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r[0]+'</td>'+r[1].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+});
+
+/* ---------- TOAST + INIT ---------- */
+var tT;
+function toast(m){var t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>'+m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2300);}
+function refreshAll(){renderOverview();renderRows();}
+refreshAll();
+</script>
+</body>
+</html>
